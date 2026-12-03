@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Practive_10._0_API.Models;
+using System.Data;
 
 namespace Practive_10._0_API.Controllers
 {
@@ -21,29 +22,26 @@ namespace Practive_10._0_API.Controllers
         public IActionResult GetContact()
         {
             var list = new List<ContactPersonModel>();
-            using (var conn = new SqlConnection(_connectionString))
-            {
-                conn.Open();
-                using (var cmd = new SqlCommand("uspGetContactPerson", conn))
-                {
-                    cmd.CommandType = System.Data.CommandType.StoredProcedure;
+            var dt = new DataTable();
 
-                    using (var reader = cmd.ExecuteReader())
-                    {
-                        while (reader.Read())
-                        {
-                            list.Add(new ContactPersonModel
-                            {
-                                ID = Convert.ToInt32(reader["ID"]),
-                                Name = reader["Name"].ToString(),
-                                Email = reader["Email"].ToString(),
-                                MobileNo = reader["MobileNo"].ToString()
-                            });
-                        }
-                    }
-                }
+            using (var conn = new SqlConnection(_connectionString))
+            using (var cmd = new SqlCommand("uspGetContactPerson", conn))
+            using (var da = new SqlDataAdapter(cmd))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                da.Fill(dt);
             }
-            return Ok(list);
+            foreach(DataRow row in dt.Rows)
+            {
+                list.Add(new ContactPersonModel
+                {
+                    ID = Convert.ToInt32(row["ID"]),
+                    Name = row["Name"].ToString(),
+                    Email = row["Email"].ToString(),
+                    MobileNo = row["MobileNo"].ToString()
+                });
+            }
+                return Ok(list);
         }
 
     }
